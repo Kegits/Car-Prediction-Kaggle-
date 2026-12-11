@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CarPrice AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui']},colors:{accent:'#7c5cff',accent2:'#22d3ee',good:'#34d399'}}}}</script>
+<style>
+body{background:#0b0f19;color:#e6e9f2;font-family:Inter,sans-serif}
+.bg-mesh{background:radial-gradient(1200px 600px at 10% -10%,rgba(124,92,255,.25),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(34,211,238,.18),transparent 60%),#0b0f19}
+.glass{background:rgba(255,255,255,.04);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08)}
+.tab-btn.active{background:linear-gradient(135deg,#7c5cff,#22d3ee);color:#fff}
+.input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#e6e9f2;border-radius:.75rem;padding:.75rem 1rem;width:100%}
+.range{accent-color:#7c5cff;width:100%}
+.pulse{animation:pulse 2s infinite}@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+.shimmer{background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);background-size:200% 100%;animation:shim 1.6s infinite}@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.fade{animation:fade .4s}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.chart-box{position:relative;width:100%}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body class="bg-mesh min-h-screen">
+<div class="max-w-6xl mx-auto px-4 py-8">
+<header class="flex items-center justify-between mb-6 fade">
+  <div class="flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-accent2 flex items-center justify-center">🚗</div>
+    <div><h1 class="text-2xl font-extrabold">CarPrice <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent to-accent2">AI</span></h1><p class="text-xs text-gray-400">ML-powered used car valuation</p></div>
+  </div>
+  <span id="badge" class="glass px-3 py-1.5 rounded-full text-xs text-gray-300 shimmer">Loading model…</span>
+</header>
+<nav class="flex gap-2 mb-6 fade flex-wrap">
+  <button data-tab="predict" class="tab-btn active px-4 py-2 rounded-xl text-sm font-semibold">Predict</button>
+  <button data-tab="analytics" class="tab-btn glass px-4 py-2 rounded-xl text-sm font-semibold text-gray-300">Analytics</button>
+  <button data-tab="about" class="tab-btn glass px-4 py-2 rounded-xl text-sm font-semibold text-gray-300">About</button>
+  <button data-tab="batch" class="tab-btn glass px-4 py-2 rounded-xl text-sm font-semibold text-gray-300">Batch</button>
+</nav>
+<section id="tab-predict" class="tab fade">
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 glass rounded-3xl p-6">
+      <h2 class="text-lg font-bold mb-4">Vehicle details</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><label class="text-xs text-gray-400 mb-1 block">Year</label><input id="Year" type="number" min="1990" max="{{ current_year }}" value="2016" class="input"/></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Showroom price (lakhs)</label><input id="Present_Price" type="number" step="0.01" value="7.5" class="input"/></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Km driven</label><input id="Kms_Driven" type="number" value="35000" class="input"/><input id="Kms_Slider" type="range" min="1000" max="200000" step="1000" value="35000" class="range mt-2"/></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Owners</label><select id="Owner" class="input"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Fuel</label><select id="Fuel_Type" class="input"><option>Petrol</option><option>Diesel</option><option>CNG</option></select></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Seller</label><select id="Seller_Type" class="input"><option>Dealer</option><option>Individual</option></select></div>
+        <div class="md:col-span-2"><label class="text-xs text-gray-400 mb-1 block">Transmission</label><div class="grid grid-cols-2 gap-2"><button type="button" data-trans="Manual" class="trans active glass rounded-xl py-2 font-semibold">Manual</button><button type="button" data-trans="Automatic" class="trans glass rounded-xl py-2 font-semibold text-gray-300">Automatic</button></div></div>
+      </div>
+      <div class="mt-5 flex gap-3">
+        <button id="predictBtn" class="flex-1 bg-gradient-to-r from-accent to-accent2 text-white font-bold py-3 rounded-xl">Estimate price</button>
+        <button id="resetBtn" class="glass px-5 py-3 rounded-xl text-gray-300">Reset</button>
+      </div>
+      <p id="err" class="mt-3 text-sm text-red-400 hidden"></p>
+    </div>
+    <div class="lg:col-span-2 flex flex-col gap-4">
+      <div class="glass rounded-3xl p-6 text-center">
+        <p class="text-xs text-gray-400 mb-2">Estimated resale value</p>
+        <div id="price" class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-accent to-accent2">—</div>
+        <p class="text-sm text-gray-400 mt-1">$ USD</p>
+        <div id="range" class="mt-3 text-xs text-gray-500">Confidence band: —</div>
+        <div id="loader" class="hidden mt-3 h-2 rounded-full shimmer"></div>
+        <button id="saveBtn" class="glass px-4 py-2 rounded-xl text-sm text-gray-300 mt-4 hidden">★ Save this estimate to compare</button>
+      </div>
+      <div class="glass rounded-3xl p-5">
+        <h3 class="font-semibold mb-2">Insights</h3>
+        <ul id="insights" class="space-y-1 text-sm text-gray-300"><li>Adjust inputs to value a car</li></ul>
+      </div>
+      <div class="glass rounded-3xl p-5">
+        <h3 class="font-semibold mb-2">Depreciation preview</h3>
+        <p class="text-xs text-gray-500 mb-2">Estimated share of showroom price retained as the car ages. Hover a point for the exact figure.</p>
+        <div class="chart-box" style="height:140px"><canvas id="depChart"></canvas></div>
+      </div>
+      <div id="savedWrap" class="glass rounded-3xl p-5 hidden">
+        <h3 class="font-semibold mb-2">Saved estimates <span class="text-xs text-gray-500 font-normal">(click to reload, compare prices)</span></h3>
+        <div id="savedList" class="space-y-2 text-sm"></div>
+        <button id="clearSaved" class="text-xs text-gray-500 underline mt-2">Clear saved</button>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="tab-analytics" class="tab hidden fade">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="glass rounded-2xl p-4"><p class="text-xs text-gray-400">Model</p><p id="mModel" class="text-lg font-bold mt-1">—</p></div>
+    <div class="glass rounded-2xl p-4"><p class="text-xs text-gray-400">Test R²</p><p id="mR2" class="text-lg font-bold mt-1 text-good">—</p></div>
+    <div class="glass rounded-2xl p-4"><p class="text-xs text-gray-400">MAE ($ USD)</p><p id="mMAE" class="text-lg font-bold mt-1">—</p></div>
+    <div class="glass rounded-2xl p-4"><p class="text-xs text-gray-400">RMSE ($ USD)</p><p id="mRMSE" class="text-lg font-bold mt-1">—</p></div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div class="glass rounded-3xl p-5"><h3 class="font-semibold mb-1">Feature importance</h3><p class="text-xs text-gray-500 mb-3">What drives the price most? Showroom price dominates, as expected.</p><div class="chart-box" style="height:260px"><canvas id="fiChart"></canvas></div></div>
+    <div class="glass rounded-3xl p-5"><h3 class="font-semibold mb-1">Actual vs predicted</h3><p class="text-xs text-gray-500 mb-3">Points near the diagonal mean the model is accurate.</p><div class="chart-box" style="height:260px"><canvas id="scatterChart"></canvas></div></div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="glass rounded-3xl p-5"><h3 class="font-semibold mb-1">Residual distribution</h3><p class="text-xs text-gray-500 mb-3">Errors centred near zero = unbiased predictions.</p><div class="chart-box" style="height:220px"><canvas id="residChart"></canvas></div></div>
+    <div class="glass rounded-3xl p-5"><h3 class="font-semibold mb-1">Error by car age</h3><p class="text-xs text-gray-500 mb-3">Older cars are harder to price, so expect wider uncertainty.</p><div class="chart-box" style="height:220px"><canvas id="ageChart"></canvas></div></div>
+  </div>
+</section>
+<section id="tab-about" class="tab hidden fade">
+  <div class="glass rounded-3xl p-8 max-w-2xl">
+    <h2 class="text-2xl font-bold mb-3">About CarPrice AI</h2>
+    <p class="text-gray-300 mb-4">Estimates resale value of used cars using a tuned Gradient Boosting model trained on real Indian listings.</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">Stack</p><p class="text-sm">Flask · scikit-learn · Tailwind · Chart.js</p></div>
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">Model</p><p id="aModel" class="text-sm">Gradient Boosting (RandomizedSearchCV)</p></div>
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">Training data</p><p id="aData" class="text-sm">— listings (train / test split)</p></div>
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">Cross-validated R²</p><p id="aCv" class="text-sm">—</p></div>
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">Features</p><p class="text-sm">Age, price, km, fuel, seller, transmission, owners</p></div>
+      <div class="glass rounded-xl p-3"><p class="text-xs text-gray-400">API</p><p class="text-sm">POST /api/predict · GET /api/metrics · POST /api/batch</p></div>
+    </div>
+    <p class="text-xs text-gray-500 mt-4">Estimates are trained on historical listings, so treat the confidence band as a guide — condition, service history and local demand still move real prices.</p>
+  </div>
+</section>
+<section id="tab-batch" class="tab hidden fade">
+  <div class="glass rounded-3xl p-6">
+    <h2 class="text-lg font-bold mb-2">Batch prediction from CSV</h2>
+    <p class="text-sm text-gray-400 mb-4">Upload a CSV with columns: Year, Present_Price, Kms_Driven, Owner, Fuel_Type, Seller_Type, Transmission. Max 5000 rows.</p>
+    <input id="csvFile" type="file" accept=".csv" class="input mb-3"/>
+    <div class="flex gap-3 mb-4">
+      <button id="batchBtn" class="bg-gradient-to-r from-accent to-accent2 text-white font-bold py-2.5 px-5 rounded-xl">Run batch</button>
+      <button id="downloadBtn" class="glass px-5 py-2.5 rounded-xl text-gray-300" disabled>Download results</button>
+    </div>
+    <p id="batchStatus" class="text-sm text-gray-400 mb-3"></p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm" id="batchTable"><thead class="text-gray-400"><tr><th class="text-left py-2">#</th><th>Year</th><th>Price</th><th>Km</th><th>Fuel</th><th>Seller</th><th>Trans</th><th>Prediction</th><th>Band</th></tr></thead><tbody id="batchBody"></tbody></table>
+    </div>
+  </div>
+</section>
+<footer class="mt-10 text-center text-xs text-gray-500">CarPrice AI · Built with ML + Flask</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+let transmission='Manual', metrics=null, depChart=null, lastResult=null, chartsRendered=false;
+const CURRENT_YEAR = {{ current_year }};
+const tooltipOpts={tooltip:{enabled:true,backgroundColor:'rgba(11,15,25,.92)',borderColor:'rgba(255,255,255,.12)',borderWidth:1,titleColor:'#e6e9f2',bodyColor:'#cbd5e1',padding:10,cornerRadius:8}};
+function mergeOpts(o){return Object.assign({},o,{plugins:Object.assign({},tooltipOpts,o.plugins||{})});}
+$$('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+  $$('.tab-btn').forEach(x=>{x.classList.remove('active');x.classList.add('glass')});
+  b.classList.add('active');b.classList.remove('glass');
+  $$('.tab').forEach(p=>p.classList.add('hidden'));
+  $('#tab-'+b.dataset.tab).classList.remove('hidden');
+  if(b.dataset.tab==='analytics'&&metrics&&!chartsRendered){renderCharts();chartsRendered=true;}
+}));
+$$('.trans').forEach(b=>b.addEventListener('click',()=>{
+  $$('.trans').forEach(x=>{x.classList.remove('active');x.classList.add('text-gray-300')});
+  b.classList.add('active');b.classList.remove('text-gray-300');
+  transmission=b.dataset.trans;
+}));
+const kmsInput=$('#Kms_Driven'), kmsSlider=$('#Kms_Slider');
+kmsSlider.addEventListener('input',()=>kmsInput.value=kmsSlider.value);
+kmsInput.addEventListener('input',()=>kmsSlider.value=Math.min(200000,Math.max(1000,kmsInput.value||1000)));
+$('#resetBtn').addEventListener('click',()=>{
+  $('#Year').value=2016;$('#Present_Price').value=7.5;$('#Kms_Driven').value=35000;kmsSlider.value=35000;
+  $('#Owner').value=0;$('#Fuel_Type').value='Petrol';$('#Seller_Type').value='Dealer';$$('.trans')[0].click();
+  $('#price').textContent='—';$('#range').textContent='Confidence band: —';$('#saveBtn').classList.add('hidden');lastResult=null;updateDep(2016);
+});
+function validate(p){
+  const y=parseInt(p.Year),price=parseFloat(p.Present_Price),km=parseInt(p.Kms_Driven);
+  if(!y||y<1990||y>CURRENT_YEAR)return `Year must be between 1990 and ${CURRENT_YEAR} (you entered ${p.Year||'nothing'}).`;
+  if(!price||price<=0)return 'Showroom price must be greater than 0 $ USD.';
+  if(!km||km<=0)return 'Km driven must be greater than 0.';
+  if(!['Petrol','Diesel','CNG'].includes(p.Fuel_Type))return 'Fuel must be Petrol, Diesel or CNG.';
+  if(!['Dealer','Individual'].includes(p.Seller_Type))return 'Seller must be Dealer or Individual.';
+  if(!['Manual','Automatic'].includes(p.Transmission))return 'Transmission must be Manual or Automatic.';
+  return null;
+}
+async function predict(){
+  const err=$('#err');err.classList.add('hidden');
+  const payload={Year:$('#Year').value,Present_Price:$('#Present_Price').value,Kms_Driven:$('#Kms_Driven').value,Owner:$('#Owner').value,Fuel_Type:$('#Fuel_Type').value,Seller_Type:$('#Seller_Type').value,Transmission:transmission};
+  const v=validate(payload);
+  if(v){err.textContent=v;err.classList.remove('hidden');return;}
+  const btn=$('#predictBtn');const orig=btn.innerHTML;
+  $('#loader').classList.remove('hidden');btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Estimating…';
+  try{
+    const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error||'Prediction failed');
+    animate(d.prediction); $('#range').textContent=`Confidence band: ${d.low} – ${d.high} $ USD`;
+    lastResult={payload,prediction:d.prediction};
+    $('#saveBtn').classList.remove('hidden');
+    updateInsights(payload,d.prediction); updateDep(payload.Year);
+  }catch(e){err.textContent=e.message;err.classList.remove('hidden')}
+  finally{$('#loader').classList.add('hidden');btn.disabled=false;btn.innerHTML=orig}
+}
+$('#predictBtn').addEventListener('click',predict);
+function animate(t){const el=$('#price');const delta=parseFloat(el.textContent);const s=isNaN(delta)?0:delta;const dur=600,t0=performance.now();
+  (function step(now){const p=Math.min(1,(now-t0)/dur);el.textContent=(s+(t-s)*(1-Math.pow(1-p,3))).toFixed(2);if(p<1)requestAnimationFrame(step)})(performance.now())}
+function updateInsights(p,pred){
+  const age=Math.max(0,CURRENT_YEAR-parseInt(p.Year)),km=parseInt(p.Kms_Driven),price=parseFloat(p.Present_Price);
+  const kmYr=km/Math.max(age,1);let advice;
+  if(kmYr>20000)advice='💡 High mileage for its age — expect a discount unless service history is strong.';
+  else if(age>0&&kmYr<8000)advice='💡 Low mileage for its age — a genuine plus buyers pay a premium for.';
+  else advice='💡 Average mileage for its age — in line with typical market listings.';
+  let ageAdvice=age<=3?'💡 Nearly new — closest to showroom value.':age>=12?'💡 Older car — value is driven more by condition and demand than age.':'💡 Depreciation is steepest in the first few years, then flattens.';
+  const kept=pred&&price?(pred/price*100).toFixed(0):null;
+  const items=[`Car age: ${age} yr`,`Usage: ${km.toLocaleString()} km (${kmYr.toFixed(0)} km/yr)`,`Fuel: ${p.Fuel_Type} · ${p.Transmission}`,`Seller: ${p.Seller_Type}`];
+  if(kept)items.push(`Retains ≈ ${kept}% of its showroom price`);
+  items.push(ageAdvice,advice);
+  $('#insights').innerHTML=items.map(i=>`<li>${i}</li>`).join('');
+}
+function updateDep(year){
+  const a0=Math.max(0,CURRENT_YEAR-parseInt(year));const L=[],V=[];
+  for(let a=0;a<=10;a++){L.push('age '+(a0+a)+'y');/* Smooth exponential decay: value falls fast early, then flattens — never flat-lines at zero. */V.push(Math.max(0.03,Math.exp(-0.16*(a0+a))))}
+  if(depChart)depChart.destroy();
+  depChart=new Chart($('#depChart'),{type:'line',data:{labels:L,datasets:[{data:V,borderColor:'#7c5cff',backgroundColor:'rgba(124,92,255,.15)',tension:.4,fill:true,pointRadius:3}]},options:mergeOpts({plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' ≈ '+(c.parsed.y*100).toFixed(0)+'% of showroom price'}}},scales:{y:{display:false,min:0,max:1},x:{ticks:{color:'#9ca3af',font:{size:9}}}},responsive:true,maintainAspectRatio:false})});
+}
+/* Saved estimates (localStorage, max 3) */
+function getSaved(){try{return JSON.parse(localStorage.getItem('carprice_saved')||'[]')}catch(e){return[]}}
+function renderSaved(){
+  const s=getSaved();$('#savedWrap').classList.toggle('hidden',!s.length);
+  $('#savedList').innerHTML=s.map((x,i)=>{
+    const cur=lastResult?lastResult.prediction:null;
+    const diff=cur!==null?((x.prediction-cur)>=0?'+':'')+(x.prediction-cur).toFixed(2)+' vs current':'';
+    return `<button class="glass w-full text-left rounded-xl px-3 py-2 hover:bg-white/10" data-i="${i}">${x.payload.Year} · ${x.payload.Fuel_Type} · ${parseInt(x.payload.Kms_Driven).toLocaleString()} km → <b>${x.prediction.toFixed(2)} L</b> <span class="text-gray-400">${diff}</span></button>`}).join('');
+  $$('#savedList button').forEach(b=>b.addEventListener('click',()=>{
+    const x=getSaved()[+b.dataset.i];if(!x)return;const p=x.payload;
+    $('#Year').value=p.Year;$('#Present_Price').value=p.Present_Price;$('#Kms_Driven').value=p.Kms_Driven;kmsSlider.value=p.Kms_Driven;
+    $('#Owner').value=p.Owner;$('#Fuel_Type').value=p.Fuel_Type;$('#Seller_Type').value=p.Seller_Type;
+    $$(`.trans[data-trans="${p.Transmission}"]`)[0].click();predict();
+  }));
+}
+$('#saveBtn').addEventListener('click',()=>{
+  if(!lastResult)return;const s=getSaved();s.unshift(lastResult);localStorage.setItem('carprice_saved',JSON.stringify(s.slice(0,3)));renderSaved();
+});
+$('#clearSaved').addEventListener('click',()=>{localStorage.removeItem('carprice_saved');renderSaved();});
+async function loadMetrics(){try{const r=await fetch('/api/metrics');metrics=await r.json();
+  const badge=$('#badge');badge.classList.remove('shimmer');badge.textContent=`${metrics.model_name} · R² ${metrics.test_r2.toFixed(3)}`;
+  $('#mModel').textContent=metrics.model_name;$('#mR2').textContent=metrics.test_r2.toFixed(3);
+  $('#mMAE').textContent=metrics.test_mae.toFixed(3);$('#mRMSE').textContent=metrics.test_rmse.toFixed(3);
+  const aM=$('#aModel');if(aM)aM.textContent=metrics.model_name+' (RandomizedSearchCV)';
+  const aD=$('#aData');if(aD)aD.textContent=`${metrics.n_train} train / ${metrics.n_test} test listings`;
+  const aC=$('#aCv');if(aC&&metrics.cv_r2)aC.textContent=metrics.cv_r2.toFixed(3);
+  if(!$('#tab-analytics').classList.contains('hidden')&&!chartsRendered){renderCharts();chartsRendered=true;}
+}catch(e){const b=$('#badge');b.classList.remove('shimmer');b.textContent='Model unavailable'}}
+let charts={};
+function renderCharts(){if(!metrics)return;const fi=metrics.feature_importance;
+  Object.values(charts).forEach(c=>c&&c.destroy());charts={};
+  charts.fi=new Chart($('#fiChart'),{type:'bar',data:{labels:fi.map(x=>x.feature),datasets:[{data:fi.map(x=>x.importance),backgroundColor:'rgba(124,92,255,.7)',borderRadius:6}]},options:mergeOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Importance: '+(c.parsed.x*100).toFixed(1)+'%'}}},scales:{x:{ticks:{color:'#9ca3af'}},y:{ticks:{color:'#9ca3af',font:{size:10}}}},responsive:true,maintainAspectRatio:false})});
+  const s=metrics.scatter;
+  charts.sc=new Chart($('#scatterChart'),{type:'scatter',data:{datasets:[{label:'Pred vs Actual',data:s.actual.map((a,i)=>({x:a,y:s.predicted[i]})),backgroundColor:'rgba(34,211,238,.6)',pointRadius:4}]},options:mergeOpts({plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` Actual ${c.parsed.x.toFixed(2)} L · Predicted ${c.parsed.y.toFixed(2)} L`}}},scales:{x:{title:{display:true,text:'Actual',color:'#9ca3af'},ticks:{color:'#9ca3af'}},y:{title:{display:true,text:'Predicted',color:'#9ca3af'},ticks:{color:'#9ca3af'}}},responsive:true,maintainAspectRatio:false})});
+  const h=metrics.residual_hist;const labels=h.edges.slice(0,-1).map(e=>e.toFixed(1));
+  charts.rh=new Chart($('#residChart'),{type:'bar',data:{labels,datasets:[{data:h.counts,backgroundColor:'rgba(52,211,153,.6)',borderRadius:4}]},options:mergeOpts({plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.y} cars in this error range`}}},scales:{x:{title:{display:true,text:'Prediction error ($ USD)',color:'#9ca3af'},ticks:{color:'#9ca3af',maxRotation:0,font:{size:9}}},y:{title:{display:true,text:'Cars',color:'#9ca3af'},ticks:{color:'#9ca3af'}}},responsive:true,maintainAspectRatio:false})});
+  const a=metrics.error_by_age;
+  charts.ag=new Chart($('#ageChart'),{type:'line',data:{labels:a.map(x=>x.age+'y'),datasets:[{data:a.map(x=>x.mae),borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.15)',tension:.4,fill:true,pointRadius:4}]},options:mergeOpts({plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' MAE: '+c.parsed.y.toFixed(2)+' $ USD'}}},scales:{x:{ticks:{color:'#9ca3af'}},y:{title:{display:true,text:'MAE',color:'#9ca3af'},ticks:{color:'#9ca3af'}}},responsive:true,maintainAspectRatio:false})});
+}
+let batchResults=null;
+$('#batchBtn').addEventListener('click',async()=>{
+  const f=$('#csvFile').files[0]; if(!f){$('#batchStatus').textContent='Select a CSV file first.';return}
+  const fd=new FormData(); fd.append('file',f);
+  $('#batchStatus').textContent='Running...'; $('#batchBody').innerHTML='';
+  try{
+    const r=await fetch('/api/batch',{method:'POST',body:fd}); const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Batch failed');
+    batchResults=d.predictions;
+    $('#batchStatus').textContent=`Processed ${d.count} rows`+(d.errors.length?` · ${d.errors.length} errors`:'');
+    $('#batchBody').innerHTML=d.predictions.map(p=>`<tr class="border-t border-white/5"><td class="py-2">${p.index}</td><td>${p.Year}</td><td>${p.Present_Price}</td><td>${p.Kms_Driven}</td><td>${p.Fuel_Type}</td><td>${p.Seller_Type}</td><td>${p.Transmission}</td><td class="font-semibold">${p.prediction}</td><td>${p.low}–${p.high}</td></tr>`).join('');
+    $('#downloadBtn').disabled=d.predictions.length===0;
+  }catch(e){$('#batchStatus').textContent=e.message}
+});
+$('#downloadBtn').addEventListener('click',()=>{
+  if(!batchResults) return;
+  const cols=['index','Year','Present_Price','Kms_Driven','Fuel_Type','Seller_Type','Transmission','prediction','low','high'];
+  const csv=[cols.join(',')].concat(batchResults.map(r=>cols.map(c=>r[c]).join(','))).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='predictions.csv'; a.click(); URL.revokeObjectURL(url);
+});
+loadMetrics();updateDep(2016);renderSaved();
+</script>
+</body>
+</html>

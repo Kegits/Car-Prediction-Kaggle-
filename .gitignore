@@ -1,0 +1,1 @@
+.venv/\n__pycache__/\n*.pyc\nrandom_forest_regression_model.pkl\nmodel_metrics.json
