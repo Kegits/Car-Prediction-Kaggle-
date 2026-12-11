@@ -18,6 +18,26 @@ python train.py             # (re)train and save the model
 python app.py               # serves on http://127.0.0.1:5000
 ```
 
+## Deploy on Vercel
+
+This repo is configured for zero-config Flask deployment on Vercel.
+
+1. Push the repository to GitHub/GitLab/Bitbucket.
+2. Import the repo at <https://vercel.com/new> (or run `vercel` with the Vercel CLI).
+3. Deploy — Vercel detects Flask from `requirements.txt` and builds `app.py`
+   as a single Python Function.
+
+Included configuration:
+- `vercel.json` — bundles `templates/`, the model `.pkl`, and `model_metrics.json`
+  via `includeFiles`, and sets `maxDuration: 60`.
+- `.python-version` — pins Python 3.13 to match the pinned package wheels.
+- `.vercelignore` — keeps the notebook, dataset, and caches out of the upload.
+- `random_forest_regression_model.pkl` and `model_metrics.json` are committed
+  (not git-ignored) because the serverless function needs them at runtime.
+
+Note: the first request after idle may take a few seconds to cold-start while
+scikit-learn/pandas import and the model loads.
+
 ## API
 - `GET  /health`        — service + model status
 - `POST /api/predict`   — JSON prediction with confidence band
@@ -28,7 +48,7 @@ python app.py               # serves on http://127.0.0.1:5000
 ```json
 {
   "Year": 2016,
-  "Present_Price": 7.5,
+  "Present_Price": 8800,
   "Kms_Driven": 35000,
   "Owner": 0,
   "Fuel_Type": "Petrol",
@@ -36,3 +56,6 @@ python app.py               # serves on http://127.0.0.1:5000
   "Transmission": "Manual"
 }
 ```
+
+`Present_Price` is in **US dollars**. The trained model predicts USD; the original
+Kaggle listings (rupees) are converted at training time.

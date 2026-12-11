@@ -1,1 +1,8 @@
-.venv/\n__pycache__/\n*.pyc\nrandom_forest_regression_model.pkl\nmodel_metrics.json
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+
+# NOTE: random_forest_regression_model.pkl and model_metrics.json are intentionally
+# NOT ignored — the deployed app needs them at runtime.

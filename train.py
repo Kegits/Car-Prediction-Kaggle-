@@ -24,8 +24,12 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RANDOM_STATE = 42
-CURRENT_YEAR = datetime.date.today().year
 DATA_PATH = "car data.csv"
+# The Kaggle listings are priced in Indian rupees (lakhs). Convert to USD so the
+# model predicts US dollars directly. 1 lakh = 100,000 INR. Adjust the rate below
+# to keep values current.
+INR_PER_USD = 85.0
+USD_PER_LAKH = 100_000.0 / INR_PER_USD
 MODEL_PATH = "random_forest_regression_model.pkl"
 METRICS_PATH = "model_metrics.json"
 
@@ -33,10 +37,18 @@ METRICS_PATH = "model_metrics.json"
 def load_and_engineer(path=DATA_PATH):
     df = pd.read_csv(path)
     df = df.copy()
-    df["Car_Age"] = CURRENT_YEAR - df["Year"]
+    # Car age MUST be measured relative to the year the prices were collected,
+    # not today's date. The listings are from <=2018, so a 2016 car is ~2 years
+    # old in the data (retains ~80%); measuring against 2026 would wrongly label
+    # it 10 years old and teach the model that old cars keep most of their value.
+    data_year = int(df["Year"].max())
+    df["Car_Age"] = data_year - df["Year"]
     df["Log_Kms"] = np.log1p(df["Kms_Driven"])
+    # Convert the rupee-denominated prices to USD.
+    df["Present_Price"] = df["Present_Price"] * USD_PER_LAKH
+    df["Selling_Price"] = df["Selling_Price"] * USD_PER_LAKH
     df = df.drop(columns=["Car_Name", "Year"])
-    return df
+    return df, data_year
 
 
 def build_preprocessor():
@@ -52,7 +64,7 @@ def build_preprocessor():
 
 
 def main():
-    df = load_and_engineer()
+    df, data_year = load_and_engineer()
     X = df.drop(columns=["Selling_Price"])
     y = df["Selling_Price"]
 
@@ -168,7 +180,9 @@ def main():
         "test_rmse": float(rmse),
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
-        "reference_year": CURRENT_YEAR,
+        "data_reference_year": data_year,
+        "currency": "USD",
+        "inr_per_usd": INR_PER_USD,
         "feature_importance": fi,
         "scatter": {"actual": actual_sample, "predicted": pred_sample},
         "residual_hist": residual_hist,

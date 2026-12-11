@@ -1,0 +1,12 @@
+# Files not needed in the Vercel deployment
+CAR PREDICTION.ipynb
+car data.csv
+train.py
+images/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.git/
+.vercel/
+*.log

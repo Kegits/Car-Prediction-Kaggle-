@@ -17,14 +17,17 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "random_forest_regression_model.pkl")
 METRICS_PATH = os.path.join(BASE_DIR, "model_metrics.json")
 
-# Load metrics once at startup; derive CURRENT_YEAR from training metadata.
+# Load metrics once at startup.
 try:
     with open(METRICS_PATH) as f:
         METRICS = json.load(f)
 except Exception:
     METRICS = {}
 
-CURRENT_YEAR = int(METRICS.get("reference_year", datetime.date.today().year))
+# Age at inference must be the car's true age today: a 2016 car is 10 years old
+# in 2026, even though the training prices were collected in 2018. The model's
+# learned age->retention curve transfers, so we feed current age (not data age).
+CURRENT_YEAR = datetime.date.today().year
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -47,6 +50,7 @@ except Exception:
 
 def _coerce(payload):
     year = int(payload["Year"])
+    # Present_Price is entered in US dollars (the model is trained on USD prices).
     present_price = float(payload["Present_Price"])
     kms = int(payload["Kms_Driven"])
     owner = int(payload["Owner"])

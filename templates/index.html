@@ -42,7 +42,7 @@ body{background:#0b0f19;color:#e6e9f2;font-family:Inter,sans-serif}
       <h2 class="text-lg font-bold mb-4">Vehicle details</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div><label class="text-xs text-gray-400 mb-1 block">Year</label><input id="Year" type="number" min="1990" max="{{ current_year }}" value="2016" class="input"/></div>
-        <div><label class="text-xs text-gray-400 mb-1 block">Showroom price (lakhs)</label><input id="Present_Price" type="number" step="0.01" value="7.5" class="input"/></div>
+        <div><label class="text-xs text-gray-400 mb-1 block">Showroom price (USD)</label><input id="Present_Price" type="number" step="100" value="8800" class="input"/></div>
         <div><label class="text-xs text-gray-400 mb-1 block">Km driven</label><input id="Kms_Driven" type="number" value="35000" class="input"/><input id="Kms_Slider" type="range" min="1000" max="200000" step="1000" value="35000" class="range mt-2"/></div>
         <div><label class="text-xs text-gray-400 mb-1 block">Owners</label><select id="Owner" class="input"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></div>
         <div><label class="text-xs text-gray-400 mb-1 block">Fuel</label><select id="Fuel_Type" class="input"><option>Petrol</option><option>Diesel</option><option>CNG</option></select></div>
@@ -151,7 +151,7 @@ const kmsInput=$('#Kms_Driven'), kmsSlider=$('#Kms_Slider');
 kmsSlider.addEventListener('input',()=>kmsInput.value=kmsSlider.value);
 kmsInput.addEventListener('input',()=>kmsSlider.value=Math.min(200000,Math.max(1000,kmsInput.value||1000)));
 $('#resetBtn').addEventListener('click',()=>{
-  $('#Year').value=2016;$('#Present_Price').value=7.5;$('#Kms_Driven').value=35000;kmsSlider.value=35000;
+  $('#Year').value=2016;$('#Present_Price').value=8800;$('#Kms_Driven').value=35000;kmsSlider.value=35000;
   $('#Owner').value=0;$('#Fuel_Type').value='Petrol';$('#Seller_Type').value='Dealer';$$('.trans')[0].click();
   $('#price').textContent='—';$('#range').textContent='Confidence band: —';$('#saveBtn').classList.add('hidden');lastResult=null;updateDep(2016);
 });
